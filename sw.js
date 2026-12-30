@@ -1,6 +1,6 @@
 /* keralam.eat — service worker: cache the app shell so the eating book installs and works offline. */
-const CACHE = "keralam-eat-v1";
-const SHELL = ["/app.html", "/style.css", "/data.js", "/icon.svg", "/manifest.webmanifest"];
+const CACHE = "keralam-eat-v2";
+const SHELL = ["/app.html", "/style.css", "/data.js", "/icon.svg", "/manifest.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
