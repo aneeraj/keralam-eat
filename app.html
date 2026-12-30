@@ -64,6 +64,49 @@
     .place .name { font-family: "Archivo Black", "Arial Black", sans-serif; font-size: .98rem; font-weight: 400; }
     .place .dist { color: var(--muted-cream); font-size: .72rem; white-space: nowrap; }
     .place .meta { color: var(--muted-cream); font-size: .8rem; margin-top: .15rem; }
+    .place .photo {
+      width: 100%;
+      aspect-ratio: 5 / 3;
+      object-fit: cover;
+      border-radius: 9px;
+      margin-bottom: .6rem;
+      display: block;
+      background: #ece5d3;
+    }
+    .mini-photo {
+      width: 38px; height: 38px;
+      border-radius: 9px;
+      object-fit: cover;
+      margin-right: .5rem;
+      flex: none;
+      align-self: center;
+    }
+    .log-photo {
+      width: 100%;
+      border-radius: 10px;
+      margin-top: .5rem;
+      display: block;
+    }
+    .photo-row { margin-bottom: .55rem; }
+    .photo-btn {
+      background: none;
+      border: 1.5px dashed #cfc7b0;
+      border-radius: 999px;
+      color: var(--muted-cream);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: .68rem;
+      padding: .18rem .7rem;
+      cursor: pointer;
+    }
+    .photo-btn:hover { color: var(--ink); border-color: var(--ink); }
+    .photo-prev {
+      width: 64px; height: 64px;
+      object-fit: cover;
+      border-radius: 9px;
+      display: none;
+      margin: .5rem .5rem 0 0;
+      cursor: pointer;
+    }
     .place .row2 {
       display: flex; justify-content: space-between; align-items: center; gap: .6rem;
       margin-top: .55rem; flex-wrap: wrap;
@@ -250,7 +293,8 @@
     function memberPlaces() {
       return R.map((r) => ({
         id: "m:" + r.slug, member: r.slug, name: r.name, area: r.area, city: r.city,
-        lat: r.lat, lng: r.lng, cuisine: r.cuisine, phone: r.whatsapp, source: "keralam.eat"
+        lat: r.lat, lng: r.lng, cuisine: r.cuisine, phone: r.whatsapp,
+        img: r.img || "", credit: r.credit || "", source: "keralam.eat"
       }));
     }
 
@@ -432,9 +476,13 @@
       const member = p.member
         ? '<a class="member-link" href="restaurant.html?id=' + p.member + '">order direct \u2197</a>'
         : "";
+      const myThumb = book.tried[p.id] && book.tried[p.id].photo
+        ? '<img class="mini-photo" src="' + book.tried[p.id].photo + '" alt="">'
+        : "";
       return (
         '<div class="place" data-id="' + esc(p.id) + '">' +
-        '<div class="top"><span class="name">' + esc(p.name) + "</span>" + dist + "</div>" +
+        (p.img ? '<img class="photo" src="' + esc(p.img) + '" alt="' + esc(p.name) + '" loading="lazy">' : "") +
+        '<div class="top">' + myThumb + '<span class="name">' + esc(p.name) + "</span>" + dist + "</div>" +
         '<div class="meta">' + esc(meta) + "</div>" +
         '<div class="row2"><span class="states">' + stateChips(p.id) + "</span>" +
         '<span class="actions">' +
@@ -504,6 +552,7 @@
               '<span class="when mono">' + new Date(t.date).toLocaleDateString(undefined, { day: "numeric", month: "short" }) + "</span></div>" +
               '<div class="stars">' + stars(t.rating) + " " + (t.rating) + "/5</div>" +
               (t.note ? '<div class="note">' + esc(t.note) + "</div>" : "") +
+              (t.photo ? '<img class="log-photo" src="' + t.photo + '" alt="">' : "") +
               '<div class="row2"><span class="states">' + stateChips(id) + "</span>" +
               '<span class="actions">' +
               (p.member ? '<a class="member-link" href="restaurant.html?id=' + p.member + '">order direct \u2197</a>' : "") +
@@ -521,21 +570,70 @@
       document.querySelectorAll(".tried-form").forEach((f) => { f.style.display = "none"; f.innerHTML = ""; });
     }
 
+    /* photo: capture on-device, compress in the browser, store only on this phone */
+    function compressPhoto(file, done) {
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        const MAX = 900;
+        const s = Math.min(1, MAX / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * s));
+        c.height = Math.max(1, Math.round(img.height * s));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(objUrl);
+        done(c.toDataURL("image/jpeg", 0.72));
+      };
+      img.onerror = () => { URL.revokeObjectURL(objUrl); done(null); };
+      img.src = objUrl;
+    }
+
     function openTriedForm(row) {
       closeForms();
       const id = row.dataset.id;
       const f = row.querySelector(".tried-form");
       f.style.display = "block";
       let rating = 3;
+      let photo = null;
       f.innerHTML =
         '<div class="rate">your rating: ' +
         [1, 2, 3, 4, 5].map((i) => '<button class="dot" data-rate="' + i + '">\u25cf</button>').join("") +
+        "</div>" +
+        '<div class="photo-row">' +
+        '<button type="button" class="photo-btn">add photo</button>' +
+        '<input type="file" accept="image/*" capture="environment" class="photo-file" style="display:none">' +
+        '<img class="photo-prev" alt="">' +
         "</div>" +
         '<textarea class="note-input" placeholder="how was it? (optional)"></textarea>' +
         '<div class="formrow"><button class="save">save</button><button class="cancel">cancel</button></div>';
       const dots = f.querySelectorAll(".dot");
       const paint = () => dots.forEach((d) => d.classList.toggle("on", +d.dataset.rate <= rating));
       paint();
+
+      const fileInput = f.querySelector(".photo-file");
+      const btn = f.querySelector(".photo-btn");
+      const prev = f.querySelector(".photo-prev");
+
+      btn.addEventListener("click", () => fileInput.click());
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        btn.textContent = "compressing\u2026";
+        compressPhoto(file, (dataUrl) => {
+          if (!dataUrl) { btn.textContent = "add photo"; return; }
+          photo = dataUrl;
+          prev.src = dataUrl;
+          prev.style.display = "block";
+          btn.textContent = "change photo";
+        });
+      });
+      prev.addEventListener("click", () => {
+        photo = null;
+        prev.style.display = "none";
+        prev.removeAttribute("src");
+        btn.textContent = "add photo";
+      });
+
       f.addEventListener("click", (e) => {
         const dot = e.target.closest(".dot");
         if (dot) { rating = +dot.dataset.rate; paint(); return; }
@@ -544,8 +642,15 @@
           const p = getPlace(id);
           remember(p);
           book.tried[id] = { date: Date.now(), rating: rating, note: f.querySelector(".note-input").value.trim() };
+          if (photo) book.tried[id].photo = photo;
+          try {
+            saveBook();
+          } catch (err) {
+            delete book.tried[id].photo; // photo wouldn't fit — keep the log entry without it
+            saveBook();
+            alert("Your phone's storage couldn't fit the photo \u2014 saved the log without it.");
+          }
           delete book.want[id];
-          saveBook();
           closeForms();
           render();
         }

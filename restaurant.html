@@ -124,6 +124,8 @@
       const malCity = { "Kozhikode": "കോഴിക്കോട്", "Kochi": "കൊച്ചി", "Thrissur": "തൃശ്ശൂർ", "Kottayam": "കോട്ടയം", "Alappuzha": "ആലപ്പുഴ" }[r.city] || "";
 
       document.getElementById("r-head").innerHTML =
+        (r.img ? '<img class="hero-photo" src="' + r.img + '" alt="' + r.name + '">' +
+          '<div class="photo-credit">' + (r.credit ? "photo: " + r.credit : "") + "</div>" : "") +
         "<h1>" + r.name + "</h1>" +
         '<div class="meta">' + r.area + ", " + r.city + (malCity ? ' <span class="mal">' + malCity + "</span>" : "") + " · " + r.cuisine + " · " + openness + "</div>" +
         '<div class="chips-row">' +

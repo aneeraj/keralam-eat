@@ -187,6 +187,7 @@
         (inRadius ? fmtKm(d) + " \u00b7 delivers to you" : fmtKm(d)) + "</div>";
       return (
         '<a class="card" href="restaurant.html?id=' + r.slug + '">' +
+        (r.img ? '<img class="photo" src="' + r.img + '" alt="' + esc(r.name) + '" loading="lazy">' : "") +
         '<div class="top"><span class="name">' + r.name + "</span>" + pill + "</div>" +
         '<div class="meta">' + r.area + ", " + r.city +
         (MAL[r.city] ? ' <span class="mal">' + MAL[r.city] + "</span>" : "") + "</div>" +

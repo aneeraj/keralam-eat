@@ -62,6 +62,19 @@ The directory is organised around *where you are*, not around categories:
 Note: browser geolocation only works over **https** (or localhost).
 Since `.eat` is HSTS-preloaded anyway, a real deployment gets it for free.
 
+## Images
+
+Two kinds, two rules:
+
+- **Kitchen photos** (`img` + `credit` fields in `data.js`) — openly-licensed
+  photos from Wikimedia Commons, credited inline wherever shown. The demo
+  kitchens use them; a real kitchen should simply use its own photo in the
+  same field.
+- **Review photos in the eating book** — the user's own camera roll: captured
+  in the browser, compressed on-device (max 900 px, JPEG ~0.72), stored only
+  in that phone's localStorage. Never uploaded anywhere; if storage runs out,
+  the log entry saves without the photo and says so.
+
 ## The eating book (the app)
 
 `app.html` is an installable PWA — your personal side of the platform.
