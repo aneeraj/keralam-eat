@@ -62,6 +62,21 @@ The directory is organised around *where you are*, not around categories:
 Note: browser geolocation only works over **https** (or localhost).
 Since `.eat` is HSTS-preloaded anyway, a real deployment gets it for free.
 
+## The eating book (the app)
+
+`app.html` is an installable PWA — your personal side of the platform.
+It shows everything cooking around you (OpenStreetMap via Overpass, with
+a Nominatim fallback; member kitchens flagged with *order direct*), and
+lets you:
+
+- **♥ favourite** the places you always come back to
+- keep a **want** list for what's next
+- **tried it** — log each place with a rating and a note, newest first
+
+Everything lives in the phone's own localStorage — no account, no cloud,
+no server ever sees your eating history. A service worker caches the app
+shell, so it installs to the home screen and works offline.
+
 ## How a kitchen joins
 
 Everything lives in `data.js`. A kitchen adds its own entry —

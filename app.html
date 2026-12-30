@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>keralam.eat — the eating book</title>
+  <meta name="description" content="Find what's cooking around you in Keralam. Favourites, want-to-try list, and a log of every place you've eaten — yours alone, on your phone.">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#123c2b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Manjari:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    /* app-specific, on top of the shared leaf/cream system in style.css */
+
+    .hero { margin: 2.2rem 0 1.2rem; }
+    .hero .sub { max-width: 32rem; }
+
+    .install-hint { margin-top: 1rem; font-size: .72rem; color: var(--muted-green); }
+    .install-hint b { color: var(--red-soft); font-weight: 400; }
+
+    /* tabs */
+    .tabs { display: flex; gap: .45rem; margin-top: 1.8rem; flex-wrap: wrap; }
+    .tab {
+      background: none;
+      border: 1.5px solid var(--leaf-line);
+      border-radius: 999px;
+      color: var(--muted-green);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: .78rem;
+      padding: .4rem .95rem;
+      cursor: pointer;
+    }
+    .tab:hover { border-color: var(--red-soft); color: var(--cream); }
+    .tab.active { background: var(--red); border-color: var(--red); color: var(--cream); }
+    .tab .n { opacity: .75; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    .section-status { margin: 1.2rem 0 .8rem; font-size: .74rem; color: var(--muted-green); }
+    .refresh {
+      background: none; border: 1.5px dashed var(--leaf-line); border-radius: 999px;
+      color: var(--muted-green); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: .72rem; padding: .35rem .9rem; cursor: pointer;
+    }
+    .refresh:hover { color: var(--cream); border-color: var(--red-soft); }
+
+    /* place cards */
+    .places { display: flex; flex-direction: column; gap: .6rem; }
+    .place {
+      background: var(--cream);
+      color: var(--ink);
+      border-radius: 14px;
+      padding: .85rem .95rem;
+    }
+    .place .top { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; }
+    .place .name { font-family: "Archivo Black", "Arial Black", sans-serif; font-size: .98rem; font-weight: 400; }
+    .place .dist { color: var(--muted-cream); font-size: .72rem; white-space: nowrap; }
+    .place .meta { color: var(--muted-cream); font-size: .8rem; margin-top: .15rem; }
+    .place .row2 {
+      display: flex; justify-content: space-between; align-items: center; gap: .6rem;
+      margin-top: .55rem; flex-wrap: wrap;
+    }
+    .place .states { display: flex; gap: .35rem; flex-wrap: wrap; }
+    .st {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: .64rem;
+      border-radius: 999px;
+      padding: .1rem .5rem;
+      background: #ece5d3;
+      color: var(--muted-cream);
+    }
+    .st-fav { color: #a3452e; }
+    .st-want { color: #96690f; }
+    .st-tried { color: var(--green-ink); }
+
+    .place .actions { display: flex; gap: .4rem; align-items: center; }
+    .place .actions button {
+      background: none;
+      border: 1.5px solid #cfc7b0;
+      border-radius: 999px;
+      color: var(--muted-cream);
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: .68rem;
+      padding: .18rem .7rem;
+      cursor: pointer;
+    }
+    .place .actions button:hover { border-color: var(--ink); color: var(--ink); }
+    .place .actions .on-fav { background: var(--red); border-color: var(--red); color: var(--cream); }
+    .place .actions .on-want { background: #c98a1b; border-color: #c98a1b; color: var(--cream); }
+    .place .actions .on-tried { background: var(--green-ink); border-color: var(--green-ink); color: var(--cream); }
+    .member-link {
+      font-size: .72rem;
+      color: #a3452e;
+      border: 1.5px solid #e5c9bd;
+      border-radius: 999px;
+      padding: .18rem .7rem;
+      text-decoration: none;
+    }
+    .member-link:hover { border-color: var(--red); color: var(--red); text-decoration: none; }
+
+    /* tried form */
+    .tried-form { border-top: 1px dashed #cfc7b0; margin-top: .7rem; padding-top: .7rem; }
+    .rate { display: flex; align-items: center; gap: .3rem; color: var(--muted-cream); font-size: .72rem; margin-bottom: .5rem; }
+    .rate .dot {
+      background: none; border: none; cursor: pointer; padding: 0 .1rem;
+      font-size: 1rem; line-height: 1; color: #cfc7b0;
+    }
+    .rate .dot.on { color: var(--red); }
+    .tried-form textarea {
+      background: var(--cream-soft); border: 1px solid var(--rule); border-radius: 8px;
+      color: var(--ink); font: inherit; font-size: .88rem; padding: .5rem .7rem;
+      width: 100%; min-height: 2.8rem; resize: vertical; outline: none;
+    }
+    .tried-form .formrow { display: flex; gap: .5rem; margin-top: .55rem; }
+    .tried-form .save {
+      background: var(--red); border: none; border-radius: 999px; color: var(--cream);
+      font: inherit; font-size: .8rem; padding: .3rem 1rem; cursor: pointer;
+    }
+    .tried-form .cancel {
+      background: none; border: none; color: var(--muted-cream);
+      font: inherit; font-size: .8rem; cursor: pointer;
+    }
+
+    /* tried (log) entries */
+    .log-entry { position: relative; }
+    .log-entry .when { font-size: .7rem; color: var(--muted-cream); }
+    .log-entry .stars { color: var(--red); font-size: .85rem; letter-spacing: .1em; }
+    .log-entry .note { color: var(--ink); font-size: .88rem; margin-top: .3rem; }
+    .log-entry .remove {
+      position: absolute; top: .8rem; right: .9rem;
+      background: none; border: none; color: #cfc7b0; font-size: .9rem; cursor: pointer;
+    }
+    .log-entry .remove:hover { color: #a3452e; }
+
+    .empty-note {
+      border: 1px dashed var(--leaf-line); border-radius: 12px;
+      color: var(--muted-green); font-size: .88rem; padding: 1rem 1.2rem;
+    }
+    .empty-note strong { color: var(--cream); }
+
+    footer { margin-top: 3.5rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <div class="masthead">
+      <span class="domain mono">keralam.eat</span>
+      <span><a href="index.html">kitchens ↗</a> · <a href="welcome.html">recipes ↗</a></span>
+    </div>
+
+    <section class="hero">
+      <div class="mal-big">കേരളം</div>
+      <h1>the eating book.</h1>
+      <p class="sub">Find what's cooking around you. Mark favourites, keep a list for what's next, and remember every place you've eaten.</p>
+      <div class="install-hint mono">everything stays on your phone — no account, no cloud · <b>add to home screen</b> to use it like an app</div>
+    </section>
+
+    <div class="locbar">
+      <button class="near" id="near-me">● near me</button>
+      <select id="pick-area" aria-label="pick your area"><option value="">pick…</option></select>
+      <input class="area-input" id="area-input" placeholder="type any area…" aria-label="type any area">
+      <button class="area-go" id="area-go">go</button>
+      <button class="clearloc" id="clear-loc" style="display:none" title="forget my location">×</button>
+    </div>
+    <div class="locnote" id="loc-note">Set where you are to see what's around.</div>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="nearby">nearby</button>
+      <button class="tab" data-tab="want">want <span class="n" id="n-want"></span></button>
+      <button class="tab" data-tab="tried">tried <span class="n" id="n-tried"></span></button>
+      <button class="tab" data-tab="fav">♥ <span class="n" id="n-fav"></span></button>
+    </nav>
+
+    <div class="section active" id="tab-nearby">
+      <div class="section-status"><span id="nearby-status"></span> <button class="refresh" id="refresh" style="display:none">refresh ↻</button></div>
+      <div class="places" id="nearby-list"></div>
+    </div>
+
+    <div class="section" id="tab-want">
+      <div class="section-status">the next ones</div>
+      <div class="places" id="want-list"></div>
+    </div>
+
+    <div class="section" id="tab-tried">
+      <div class="section-status">every place you've eaten, newest first</div>
+      <div class="places" id="tried-list"></div>
+    </div>
+
+    <div class="section" id="tab-fav">
+      <div class="section-status">the ones you always come back to</div>
+      <div class="places" id="fav-list"></div>
+    </div>
+
+    <footer>
+      <span>© 2026 keralam.eat</span>
+      <span>your book, your phone — <a href="https://github.com/aneeraj/keralam-eat">open source</a></span>
+    </footer>
+
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    const R = window.RESTAURANTS;
+    const BOOK_KEY = "keralam.eat:book";
+    const LOC_KEY = "keralam.eat:loc";
+
+    /* ---------- state ---------- */
+
+    let book = { places: {}, tried: {}, fav: {}, want: {} };
+    try { const b = JSON.parse(localStorage.getItem(BOOK_KEY)); if (b) book = Object.assign(book, b); } catch (e) {}
+
+    let anchor = null;
+    try { anchor = JSON.parse(localStorage.getItem(LOC_KEY) || "null"); } catch (e) { anchor = null; }
+
+    let tab = "nearby";
+    let nearby = [];
+    let fetching = false;
+    let fetchedOnce = false;
+
+    function saveBook() { localStorage.setItem(BOOK_KEY, JSON.stringify(book)); }
+    function saveAnchor(a) {
+      anchor = a;
+      if (a) localStorage.setItem(LOC_KEY, JSON.stringify(a));
+      else localStorage.removeItem(LOC_KEY);
+    }
+
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function kmBetween(a, b) {
+      const rad = (x) => (x * Math.PI) / 180;
+      const dLat = rad(b.lat - a.lat);
+      const dLng = rad(b.lng - a.lng);
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      return 2 * 6371 * Math.asin(Math.sqrt(h));
+    }
+    function fmtKm(d) { return (d < 10 ? d.toFixed(1) : Math.round(d)) + " km"; }
+
+    function memberPlaces() {
+      return R.map((r) => ({
+        id: "m:" + r.slug, member: r.slug, name: r.name, area: r.area, city: r.city,
+        lat: r.lat, lng: r.lng, cuisine: r.cuisine, phone: r.whatsapp, source: "keralam.eat"
+      }));
+    }
+
+    function getPlace(id) {
+      return book.places[id] || memberPlaces().find((p) => p.id === id) || nearby.find((p) => p.id === id);
+    }
+    function remember(p) { if (p) book.places[p.id] = Object.assign(book.places[p.id] || {}, p); }
+
+    /* ---------- location ---------- */
+
+    document.getElementById("near-me").addEventListener("click", () => {
+      const note = document.getElementById("loc-note");
+      note.textContent = "Asking your browser where you are…";
+      if (!navigator.geolocation) { note.textContent = "This browser can't share location — pick or type your area."; return; }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          saveAnchor({ lat: pos.coords.latitude, lng: pos.coords.longitude, label: "you" });
+          fetchedOnce = false; nearby = [];
+          render();
+          if (tab === "nearby") fetchNearby();
+        },
+        () => { note.textContent = "Location needs https (or your permission) — pick or type your area instead."; },
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 300000 }
+      );
+    });
+
+    const pick = document.getElementById("pick-area");
+    for (const c of [...new Set(R.map((r) => r.city))]) {
+      const inCity = R.filter((r) => r.city === c);
+      const opt = document.createElement("option");
+      opt.value = c;
+      opt.textContent = c + " (" + inCity.length + ")";
+      opt.dataset.lat = inCity.reduce((s, r) => s + r.lat, 0) / inCity.length;
+      opt.dataset.lng = inCity.reduce((s, r) => s + r.lng, 0) / inCity.length;
+      pick.appendChild(opt);
+    }
+    pick.addEventListener("change", () => {
+      if (!pick.value) return;
+      const o = pick.selectedOptions[0];
+      saveAnchor({ lat: +o.dataset.lat, lng: +o.dataset.lng, label: pick.value });
+      fetchedOnce = false; nearby = [];
+      render();
+      if (tab === "nearby") fetchNearby();
+    });
+
+    async function findArea() {
+      const q = document.getElementById("area-input").value.trim();
+      const note = document.getElementById("loc-note");
+      if (!q) return;
+      note.textContent = "Looking up \u201c" + q + "\u201d\u2026";
+      try {
+        const res = await fetch(
+          "https://nominatim.openstreetmap.org/search?q=" + encodeURIComponent(q) +
+          "&format=json&limit=1&viewbox=74.8,12.9,78.2,8.1&bounded=1");
+        const rows = await res.json();
+        if (!rows.length) { note.textContent = "Not found in Keralam \u2014 try a town or junction name."; return; }
+        saveAnchor({ lat: +rows[0].lat, lng: +rows[0].lon, label: (rows[0].display_name || q).split(",")[0].trim() });
+        document.getElementById("area-input").value = "";
+        fetchedOnce = false; nearby = [];
+        render();
+        if (tab === "nearby") fetchNearby();
+      } catch (e) { note.textContent = "Geocoder unreachable \u2014 try again in a moment."; }
+    }
+    document.getElementById("area-go").addEventListener("click", findArea);
+    document.getElementById("area-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); findArea(); }
+    });
+
+    document.getElementById("clear-loc").addEventListener("click", () => {
+      pick.value = "";
+      saveAnchor(null);
+      nearby = []; fetchedOnce = false;
+      document.getElementById("loc-note").textContent = "Location forgotten.";
+      render();
+    });
+
+    /* ---------- fetch nearby (Overpass, Nominatim fallback) ---------- */
+
+    async function fetchNearby() {
+      if (!anchor || fetching) return;
+      fetching = true;
+      const status = document.getElementById("nearby-status");
+      status.textContent = "asking OpenStreetMap what's around you\u2026";
+
+      const q =
+        `[out:json][timeout:60];` +
+        `(node["amenity"~"^(restaurant|cafe|fast_food|food_court)$"](around:${anchor.lat},${anchor.lng},3000);` +
+        `way["amenity"~"^(restaurant|cafe|fast_food|food_court)$"](around:${anchor.lat},${anchor.lng},3000));` +
+        `out center tags;`;
+
+      const eps = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+      ];
+      for (const ep of eps) {
+        try {
+          const res = await fetch(ep, {
+            method: "POST",
+            body: new URLSearchParams({ data: q }),
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(40000)
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          nearby = data.elements.map((el) => {
+            const t = el.tags || {};
+            if (!t.name) return null;
+            const la = el.lat ?? (el.center && el.center.lat);
+            const lo = el.lon ?? (el.center && el.center.lon);
+            if (la == null) return null;
+            return {
+              id: "osm:" + el.type + "/" + el.id, name: t.name, lat: la, lng: lo,
+              city: t["addr:city"] || "", cuisine: t.cuisine || "",
+              phone: t.phone || t["contact:phone"] || "", source: "osm"
+            };
+          }).filter(Boolean);
+          if (nearby.length) {
+            fetchedOnce = true;
+            status.textContent = nearby.length + " places within 3 km \u00b7 \u00a9 OpenStreetMap contributors";
+            fetching = false;
+            render();
+            return;
+          }
+        } catch (e) { /* next mirror */ }
+      }
+
+      /* fallback: Nominatim keyword search inside a small viewbox */
+      try {
+        const d = 0.013;
+        const vb = (anchor.lng - d).toFixed(4) + "," + (anchor.lat + d).toFixed(4) +
+                   "," + (anchor.lng + d).toFixed(4) + "," + (anchor.lat - d).toFixed(4);
+        const res = await fetch(
+          "https://nominatim.openstreetmap.org/search?q=restaurant&format=json&limit=50&extratags=1&viewbox=" + vb + "&bounded=1");
+        const rows = await res.json();
+        nearby = rows.map((r) => {
+          const parts = (r.display_name || "").split(",");
+          return {
+            id: "osm:" + r.osm_type + "/" + r.osm_id,
+            name: r.name || parts[0],
+            lat: +r.lat, lng: +r.lon,
+            city: parts.length >= 3 ? parts[parts.length - 3].trim() : "",
+            cuisine: (r.extratags || {}).cuisine || "",
+            phone: (r.extratags || {}).phone || (r.extratags || {})["contact:phone"] || "",
+            source: "osm"
+          };
+        });
+        fetchedOnce = true;
+        status.textContent = nearby.length + " places around you \u00b7 \u00a9 OpenStreetMap contributors";
+      } catch (e) {
+        status.textContent = "couldn't reach the map just now — try refresh in a minute";
+      }
+      fetching = false;
+      render();
+    }
+
+    document.getElementById("refresh").addEventListener("click", () => {
+      nearby = []; fetchedOnce = false;
+      fetchNearby();
+    });
+
+    /* ---------- rendering ---------- */
+
+    function stars(r) {
+      return "\u25cf".repeat(r) + "\u25cb".repeat(5 - r);
+    }
+
+    function stateChips(id) {
+      const s = [];
+      if (book.fav[id]) s.push('<span class="st st-fav">\u2665</span>');
+      if (book.want[id]) s.push('<span class="st st-want">want</span>');
+      if (book.tried[id]) s.push('<span class="st st-tried">tried \u2713</span>');
+      return s.join(" ");
+    }
+
+    function placeRow(p, d) {
+      const dist = d == null ? "" : '<span class="dist mono">' + fmtKm(d) + "</span>";
+      const meta = [p.cuisine, p.city, p.area].filter(Boolean).join(" \u00b7 ") || "eating place";
+      const member = p.member
+        ? '<a class="member-link" href="restaurant.html?id=' + p.member + '">order direct \u2197</a>'
+        : "";
+      return (
+        '<div class="place" data-id="' + esc(p.id) + '">' +
+        '<div class="top"><span class="name">' + esc(p.name) + "</span>" + dist + "</div>" +
+        '<div class="meta">' + esc(meta) + "</div>" +
+        '<div class="row2"><span class="states">' + stateChips(p.id) + "</span>" +
+        '<span class="actions">' +
+        '<button data-act="fav" class="' + (book.fav[p.id] ? "on-fav" : "") + '" title="favourite">\u2665</button>' +
+        '<button data-act="want" class="' + (book.want[p.id] ? "on-want" : "") + '">want</button>' +
+        '<button data-act="tried" class="' + (book.tried[p.id] ? "on-tried" : "") + '">' + (book.tried[p.id] ? "tried \u2713" : "tried it") + "</button>" +
+        member +
+        "</span></div>" +
+        '<div class="tried-form" style="display:none"></div>' +
+        "</div>"
+      );
+    }
+
+    function sortedByDistance(ids) {
+      if (!anchor) return ids.map((id) => ({ p: book.places[id], d: null }));
+      return ids.map((id) => ({ p: book.places[id], d: kmBetween(anchor, book.places[id]) }))
+                 .sort((a, b) => a.d - b.d);
+    }
+
+    function render() {
+      document.getElementById("n-want").textContent = Object.keys(book.want).length ? "(" + Object.keys(book.want).length + ")" : "";
+      document.getElementById("n-tried").textContent = Object.keys(book.tried).length ? "(" + Object.keys(book.tried).length + ")" : "";
+      document.getElementById("n-fav").textContent = Object.keys(book.fav).length ? "(" + Object.keys(book.fav).length + ")" : "";
+
+      document.getElementById("loc-note").textContent = anchor
+        ? "Showing what's around " + anchor.label + "."
+        : "Set where you are to see what's around.";
+      document.getElementById("clear-loc").style.display = anchor ? "inline-block" : "none";
+
+      /* nearby */
+      const nl = document.getElementById("nearby-list");
+      const refresh = document.getElementById("refresh");
+      if (!anchor) {
+        refresh.style.display = "none";
+        nl.innerHTML = '<div class="empty-note">Set where you are — <strong>near me</strong>, pick, or type any area — and everything cooking around you shows up here.</div>';
+      } else {
+        refresh.style.display = "";
+        const seen = {};
+        const all = memberPlaces().concat(nearby).filter((p) => p.id && !seen[p.id] && (seen[p.id] = 1));
+        all.forEach((p) => remember(p));
+        const withD = all.map((p) => ({ p, d: kmBetween(anchor, p) })).sort((a, b) => a.d - b.d);
+        nl.innerHTML = withD.length
+          ? withD.map((x) => placeRow(x.p, x.d)).join("")
+          : '<div class="empty-note">Nothing mapped around here yet — try <strong>refresh ↻</strong>, or a nearby junction.</div>';
+        if (!fetchedOnce && !fetching) fetchNearby();
+      }
+
+      /* want */
+      document.getElementById("want-list").innerHTML = sortedByDistance(Object.keys(book.want)).length
+        ? sortedByDistance(Object.keys(book.want)).map((x) => placeRow(x.p, x.d)).join("")
+        : '<div class="empty-note">Empty — tap <strong>want</strong> on a place and it lands here for next time.</div>';
+
+      /* favourites */
+      document.getElementById("fav-list").innerHTML = sortedByDistance(Object.keys(book.fav)).length
+        ? sortedByDistance(Object.keys(book.fav)).map((x) => placeRow(x.p, x.d)).join("")
+        : '<div class="empty-note">No favourites yet — tap <strong>\u2665</strong> on the places you always come back to.</div>';
+
+      /* tried — newest first */
+      const triedIds = Object.keys(book.tried).sort((a, b) => book.tried[b].date - book.tried[a].date);
+      document.getElementById("tried-list").innerHTML = triedIds.length
+        ? triedIds.map((id) => {
+            const p = book.places[id] || { name: "somewhere" };
+            const t = book.tried[id];
+            return (
+              '<div class="place log-entry" data-id="' + esc(id) + '">' +
+              '<div class="top"><span class="name">' + esc(p.name) + "</span>" +
+              '<span class="when mono">' + new Date(t.date).toLocaleDateString(undefined, { day: "numeric", month: "short" }) + "</span></div>" +
+              '<div class="stars">' + stars(t.rating) + " " + (t.rating) + "/5</div>" +
+              (t.note ? '<div class="note">' + esc(t.note) + "</div>" : "") +
+              '<div class="row2"><span class="states">' + stateChips(id) + "</span>" +
+              '<span class="actions">' +
+              (p.member ? '<a class="member-link" href="restaurant.html?id=' + p.member + '">order direct \u2197</a>' : "") +
+              "</span></div>" +
+              '<button class="remove" data-act="untried" title="remove from log">\u00d7</button>' +
+              "</div>"
+            );
+          }).join("")
+        : '<div class="empty-note">Nothing logged yet — eat something, then tap <strong>tried it</strong>.</div>';
+    }
+
+    /* ---------- actions ---------- */
+
+    function closeForms() {
+      document.querySelectorAll(".tried-form").forEach((f) => { f.style.display = "none"; f.innerHTML = ""; });
+    }
+
+    function openTriedForm(row) {
+      closeForms();
+      const id = row.dataset.id;
+      const f = row.querySelector(".tried-form");
+      f.style.display = "block";
+      let rating = 3;
+      f.innerHTML =
+        '<div class="rate">your rating: ' +
+        [1, 2, 3, 4, 5].map((i) => '<button class="dot" data-rate="' + i + '">\u25cf</button>').join("") +
+        "</div>" +
+        '<textarea class="note-input" placeholder="how was it? (optional)"></textarea>' +
+        '<div class="formrow"><button class="save">save</button><button class="cancel">cancel</button></div>';
+      const dots = f.querySelectorAll(".dot");
+      const paint = () => dots.forEach((d) => d.classList.toggle("on", +d.dataset.rate <= rating));
+      paint();
+      f.addEventListener("click", (e) => {
+        const dot = e.target.closest(".dot");
+        if (dot) { rating = +dot.dataset.rate; paint(); return; }
+        if (e.target.classList.contains("cancel")) { closeForms(); return; }
+        if (e.target.classList.contains("save")) {
+          const p = getPlace(id);
+          remember(p);
+          book.tried[id] = { date: Date.now(), rating: rating, note: f.querySelector(".note-input").value.trim() };
+          delete book.want[id];
+          saveBook();
+          closeForms();
+          render();
+        }
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      const act = e.target.closest("[data-act]");
+      if (!act) return;
+      const row = act.closest(".place");
+      if (!row) return;
+      const id = row.dataset.id;
+
+      if (act.dataset.act === "fav") {
+        const p = getPlace(id); remember(p);
+        if (book.fav[id]) delete book.fav[id]; else book.fav[id] = 1;
+        saveBook(); render();
+      } else if (act.dataset.act === "want") {
+        const p = getPlace(id); remember(p);
+        if (book.want[id]) delete book.want[id]; else book.want[id] = 1;
+        saveBook(); render();
+      } else if (act.dataset.act === "tried") {
+        if (book.tried[id]) return; // already logged — use the × on the log entry to remove
+        openTriedForm(row);
+      } else if (act.dataset.act === "untried") {
+        delete book.tried[id];
+        saveBook(); render();
+      }
+    });
+
+    /* ---------- tabs ---------- */
+
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        tab = t.dataset.tab;
+        document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+        document.querySelectorAll(".section").forEach((s) => s.classList.toggle("active", s.id === "tab-" + tab));
+        render();
+        if (tab === "nearby" && anchor && !fetchedOnce && !fetching) fetchNearby();
+      });
+    });
+
+    /* ---------- boot ---------- */
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    render();
+  </script>
+</body>
+</html>

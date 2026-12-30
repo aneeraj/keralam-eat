@@ -1,0 +1,14 @@
+{
+  "name": "keralam.eat — the eating book",
+  "short_name": "keralam.eat",
+  "description": "Find what's cooking around you in Keralam. Favourites, want-to-try list, and a log of every place you've eaten — yours alone, on your phone.",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#123c2b",
+  "theme_color": "#123c2b",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
